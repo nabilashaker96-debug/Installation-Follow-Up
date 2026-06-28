@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kitchino — Installation Follow-up Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+:root {
+  --green: #22c55e;
+  --green-dark: #16a34a;
+  --green-light: #dcfce7;
+  --dark: #0f172a;
+  --card: #ffffff;
+  --bg: #f1f5f9;
+  --border: #e2e8f0;
+  --text: #1e293b;
+  --muted: #64748b;
+  --orange: #f59e0b;
+  --blue: #3b82f6;
+  --red: #ef4444;
+  --purple: #8b5cf6;
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* Top Nav */
+.topnav {
+  background: var(--dark);
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-icon {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: var(--green); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 16px; letter-spacing: -0.5px;
+}
+.brand-text { color: #fff; }
+.brand-name { font-size: 15px; font-weight: 700; line-height: 1.1; }
+.brand-sub { font-size: 10px; color: #94a3b8; letter-spacing: 0.04em; }
+.nav-right { display: flex; align-items: center; gap: 10px; }
+.btn-refresh {
+  background: transparent; border: 1px solid #334155; color: #94a3b8;
+  padding: 6px 14px; border-radius: 7px; font-size: 12px; cursor: pointer;
+  display: flex; align-items: center; gap: 6px; transition: all .2s;
+}
+.btn-refresh:hover { border-color: var(--green); color: var(--green); }
+.btn-connect {
+  background: var(--green); color: #fff; border: none;
+  padding: 6px 14px; border-radius: 7px; font-size: 12px; cursor: pointer;
+  font-weight: 600; display: flex; align-items: center; gap: 6px; transition: background .2s;
+}
+.btn-connect:hover { background: var(--green-dark); }
+.last-updated { font-size: 11px; color: #64748b; }
+
+/* Content */
+.content { padding: 24px 28px; max-width: 1400px; margin: 0 auto; }
+
+/* Page Header */
+.page-header { margin-bottom: 22px; }
+.page-title { font-size: 22px; font-weight: 700; color: var(--text); }
+.page-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+/* Connect Modal */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.5); z-index: 200;
+  align-items: center; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: #fff; border-radius: 14px; padding: 28px;
+  width: 480px; max-width: 95vw; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+.modal h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.modal p { font-size: 13px; color: var(--muted); margin-bottom: 18px; line-height: 1.6; }
+.modal label { font-size: 12px; font-weight: 600; color: var(--text); display: block; margin-bottom: 5px; }
+.modal input {
+  width: 100%; border: 1.5px solid var(--border); border-radius: 8px;
+  padding: 9px 12px; font-size: 13px; outline: none; margin-bottom: 16px;
+  transition: border-color .2s;
+}
+.modal input:focus { border-color: var(--green); }
+.modal-btns { display: flex; gap: 10px; justify-content: flex-end; }
+.btn-cancel { background: #f1f5f9; border: none; padding: 8px 16px; border-radius: 7px; font-size: 13px; cursor: pointer; color: var(--muted); }
+.btn-load { background: var(--green); color: #fff; border: none; padding: 8px 18px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.instructions {
+  background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+  padding: 12px 14px; font-size: 12px; color: var(--muted); line-height: 1.7; margin-bottom: 18px;
+}
+.instructions code { background: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+
+/* KPI Cards */
+.kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+.kpi-card {
+  background: var(--card); border-radius: 12px; padding: 18px 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid var(--border);
+  position: relative; overflow: hidden;
+}
+.kpi-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+}
+.kpi-card.green::before { background: var(--green); }
+.kpi-card.orange::before { background: var(--orange); }
+.kpi-card.blue::before { background: var(--blue); }
+.kpi-card.purple::before { background: var(--purple); }
+.kpi-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.kpi-value { font-size: 36px; font-weight: 800; color: var(--text); margin: 6px 0 4px; line-height: 1; }
+.kpi-sub { font-size: 12px; color: var(--muted); }
+.kpi-icon { position: absolute; right: 18px; top: 18px; font-size: 22px; opacity: 0.15; }
+
+/* Charts row */
+.charts-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+.chart-card {
+  background: var(--card); border-radius: 12px; padding: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid var(--border);
+}
+.card-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+.card-title span { color: var(--muted); font-weight: 400; font-size: 12px; }
+.chart-wrap { height: 200px; position: relative; }
+
+/* Table section */
+.table-section {
+  background: var(--card); border-radius: 12px; padding: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.table-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+.section-title { font-size: 14px; font-weight: 700; }
+.count-badge { background: #eff6ff; color: var(--blue); font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+.filter-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.filter-row input, .filter-row select {
+  border: 1.5px solid var(--border); border-radius: 8px;
+  padding: 7px 11px; font-size: 12px; color: var(--text); background: #f8fafc;
+  outline: none; transition: border-color .2s;
+}
+.filter-row input:focus, .filter-row select:focus { border-color: var(--green); background: #fff; }
+.filter-row input { min-width: 200px; }
+
+/* Table */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  background: #f8fafc; padding: 10px 12px; text-align: left;
+  font-size: 11px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid #f1f5f9; transition: background .15s; }
+tbody tr:hover { background: #f8fafc; }
+tbody td { padding: 10px 12px; color: var(--text); }
+tbody td.muted { color: var(--muted); }
+
+/* Status pills */
+.pill {
+  display: inline-block; padding: 3px 9px; border-radius: 20px;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.pill-completed { background: #dcfce7; color: #166534; }
+.pill-inprogress { background: #fef3c7; color: #92400e; }
+.pill-client { background: #dbeafe; color: #1e40af; }
+.pill-marble { background: #ede9fe; color: #5b21b6; }
+.pill-other { background: #f1f5f9; color: #475569; }
+
+/* Pagination */
+.pagination { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 16px; }
+.page-btn {
+  border: 1.5px solid var(--border); background: #fff; color: var(--text);
+  padding: 5px 12px; border-radius: 7px; font-size: 12px; cursor: pointer; transition: all .15s;
+}
+.page-btn:hover { border-color: var(--green); color: var(--green); }
+.page-btn.active { background: var(--green); border-color: var(--green); color: #fff; }
+.page-info { font-size: 12px; color: var(--muted); }
+
+/* Loading/empty */
+.state-box { text-align: center; padding: 60px 20px; color: var(--muted); }
+.state-box .icon { font-size: 40px; margin-bottom: 10px; }
+.state-box h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+.state-box p { font-size: 13px; }
+
+.spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid #e2e8f0; border-top-color: var(--green); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Footer */
+.footer { text-align: center; padding: 20px; font-size: 11px; color: #94a3b8; }
+
+@media (max-width: 900px) {
+  .kpi-row { grid-template-columns: 1fr 1fr; }
+  .charts-row { grid-template-columns: 1fr; }
+  .content { padding: 16px; }
+}
+@media (max-width: 500px) {
+  .kpi-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- Top Nav -->
+<nav class="topnav">
+  <div class="brand">
+    <div class="brand-icon">K</div>
+    <div class="brand-text">
+      <div class="brand-name">Kitchino</div>
+      <div class="brand-sub">INSTALLATION FOLLOW-UP</div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <span class="last-updated" id="lastUpdated"></span>
+    <button class="btn-refresh" onclick="loadData()" id="refreshBtn">
+      <span id="refreshIcon">↻</span> Refresh
+    </button>
+    <button class="btn-connect" onclick="openModal()">⚙ Connect Sheet</button>
+  </div>
+</nav>
+
+<!-- Connect Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>🔗 Connect Google Sheet</h3>
+    <p>Paste your Google Apps Script Web App URL to load live data from the Installation Follow-up sheet.</p>
+    <div class="instructions">
+      <strong>How to set up:</strong><br>
+      1. Open your Google Sheet → <code>Extensions</code> → <code>Apps Script</code><br>
+      2. Paste the provided script (see below)<br>
+      3. Click <code>Deploy</code> → <code>New Deployment</code> → Web App<br>
+      4. Set <em>Execute as: Me</em> · <em>Access: Anyone</em><br>
+      5. Copy the Web App URL and paste it here
+    </div>
+    <label>Apps Script Web App URL</label>
+    <input type="text" id="scriptUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-load" onclick="saveAndLoad()">Connect & Load</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="content">
+
+  <div class="page-header">
+    <div class="page-title">📦 Installation Follow-up Dashboard</div>
+    <div class="page-sub" id="pageSubtitle">Kitchino — High-End Kitchens & Furniture, Egypt</div>
+  </div>
+
+  <!-- Loading State -->
+  <div class="state-box" id="loadingState">
+    <div class="icon"><span class="spinner"></span></div>
+    <h3 style="margin-top:12px">Loading data...</h3>
+    <p>Fetching from Google Sheets</p>
+  </div>
+
+  <!-- Connect State -->
+  <div class="state-box" id="connectState" style="display:none">
+    <div class="icon">📊</div>
+    <h3>Connect your Google Sheet</h3>
+    <p>Click <strong>⚙ Connect Sheet</strong> in the top right to link your installation data.</p>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard" style="display:none">
+
+    <!-- KPI Cards -->
+    <div class="kpi-row">
+      <div class="kpi-card green">
+        <div class="kpi-icon">✅</div>
+        <div class="kpi-label">Total Projects</div>
+        <div class="kpi-value" id="kpiTotal">—</div>
+        <div class="kpi-sub" id="kpiTotalSub">All records</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-icon">🏁</div>
+        <div class="kpi-label">Completed</div>
+        <div class="kpi-value" id="kpiCompleted">—</div>
+        <div class="kpi-sub" id="kpiRate">—% completion rate</div>
+      </div>
+      <div class="kpi-card orange">
+        <div class="kpi-icon">🔧</div>
+        <div class="kpi-label">In Progress</div>
+        <div class="kpi-value" id="kpiInProgress">—</div>
+        <div class="kpi-sub">Active installations</div>
+      </div>
+      <div class="kpi-card purple">
+        <div class="kpi-icon">👷</div>
+        <div class="kpi-label">Technicians</div>
+        <div class="kpi-value" id="kpiTechs">—</div>
+        <div class="kpi-sub">Active in field</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="card-title">Status Breakdown <span id="statusCount"></span></div>
+        <div class="chart-wrap"><canvas id="statusChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="card-title">Top Technicians <span>by project count</span></div>
+        <div class="chart-wrap"><canvas id="techChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="card-title">Product Types <span>by volume</span></div>
+        <div class="chart-wrap"><canvas id="productChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Active Installations Table -->
+    <div class="table-section">
+      <div class="table-header">
+        <div>
+          <div class="section-title">🔧 Active Installations</div>
+        </div>
+        <span class="count-badge" id="activeCountBadge">0</span>
+      </div>
+      <div class="filter-row" style="margin-bottom:14px">
+        <input type="text" id="searchActive" placeholder="🔍  Search client or project #..." oninput="renderActiveTable()">
+        <select id="filterStatusActive" onchange="renderActiveTable()">
+          <option value="">All statuses</option>
+        </select>
+        <select id="filterTechActive" onchange="renderActiveTable()">
+          <option value="">All technicians</option>
+        </select>
+      </div>
+      <div class="tbl-wrap">
+        <table id="activeTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Client</th>
+              <th>Product</th>
+              <th>Project #</th>
+              <th>Address</th>
+              <th>Status</th>
+              <th>Technician</th>
+              <th>Install Start</th>
+            </tr>
+          </thead>
+          <tbody id="activeTableBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="activePagination"></div>
+    </div>
+
+    <!-- All Projects Table -->
+    <div class="table-section">
+      <div class="table-header">
+        <div>
+          <div class="section-title">📋 All Projects</div>
+        </div>
+        <span class="count-badge" id="allCountBadge">0</span>
+      </div>
+      <div class="filter-row" style="margin-bottom:14px">
+        <input type="text" id="searchAll" placeholder="🔍  Search client or project #..." oninput="renderAllTable()">
+        <select id="filterStatusAll" onchange="renderAllTable()">
+          <option value="">All statuses</option>
+        </select>
+        <select id="filterProductAll" onchange="renderAllTable()">
+          <option value="">All products</option>
+        </select>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Client</th>
+              <th>Product</th>
+              <th>Project #</th>
+              <th>Address</th>
+              <th>Status</th>
+              <th>Technician</th>
+              <th>Supply Date</th>
+              <th>Install Start</th>
+            </tr>
+          </thead>
+          <tbody id="allTableBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="allPagination"></div>
+    </div>
+
+  </div><!-- /dashboard -->
+</div><!-- /content -->
+
+<div class="footer">Kitchino — High-End Kitchens & Furniture, Egypt · Installation Follow-up Dashboard</div>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────────────
+const SHEET_ID = '1tV81CkmKPd04lw_9-HlCbGm43qmipCMTajYdpguRg4U';
+const SCRIPT_URL_KEY = 'kitchino_install_script_url';
+
+const STATUS_EN = {
+  'تم الاستلام بدون ملاحظات': 'Completed',
+  'استكمال تركيب': 'Installation Completion',
+  'استلام العميل': 'Client Acceptance',
+  'تركيب رخام': 'Marble Installation',
+  'استكمال  تركيب تفنيش': 'Finishing Completion',
+  'ملاحظات التسليم': 'Delivery Notes',
+  'موعد تركيب': 'Installation Scheduled',
+  'بدايه تركيب': 'Installation Start',
+};
+
+const PRODUCT_EN = {
+  'مطبخ': 'Kitchen', 'دريسنج': 'Dressing Room',
+  'غرفه نوم': 'Bedroom', 'غرفة نوم': 'Bedroom',
+  'وحده حمام': 'Bathroom Unit', 'كتشنت': 'Kitchenette',
+  'تجاليد': 'Wall Cladding', 'برجوله': 'Pergola',
+  'غرفة اطفال': 'Kids Room', 'لاندري': 'Laundry',
+  'ستوريج': 'Storage', 'ستورجي': 'Storage',
+};
+
+function normProd(p) { return PRODUCT_EN[p] || p; }
+function normStatus(s) { return STATUS_EN[s] || s; }
+
+function pillClass(status) {
+  const e = normStatus(status);
+  if (e === 'Completed') return 'pill-completed';
+  if (e.includes('Client')) return 'pill-client';
+  if (e.includes('Marble')) return 'pill-marble';
+  return 'pill-inprogress';
+}
+
+// ─── PAGINATION ────────────────────────────────────────────────────────────
+const PAGE_SIZE = 20;
+let activeRows = [], allRowsData = [];
+let activePage = 1, allPage = 1;
+
+// ─── MODAL ─────────────────────────────────────────────────────────────────
+function openModal() {
+  document.getElementById('scriptUrl').value = localStorage.getItem(SCRIPT_URL_KEY) || '';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+function saveAndLoad() {
+  const url = document.getElementById('scriptUrl').value.trim();
+  if (!url) { alert('Please enter the Apps Script URL'); return; }
+  localStorage.setItem(SCRIPT_URL_KEY, url);
+  closeModal();
+  loadData();
+}
+
+// ─── CHARTS ────────────────────────────────────────────────────────────────
+let statusChart, techChart, productChart;
+
+function destroyCharts() {
+  [statusChart, techChart, productChart].forEach(c => { if (c) c.destroy(); });
+}
+
+function renderCharts(rows) {
+  destroyCharts();
+
+  // Status chart
+  const statusCounts = {};
+  rows.forEach(r => {
+    const l = normStatus(r.status) || 'Unknown';
+    statusCounts[l] = (statusCounts[l] || 0) + 1;
+  });
+  const sLabels = Object.keys(statusCounts);
+  const sData = Object.values(statusCounts);
+  document.getElementById('statusCount').textContent = `· ${rows.length} total`;
+  statusChart = new Chart(document.getElementById('statusChart'), {
+    type: 'doughnut',
+    data: { labels: sLabels, datasets: [{ data: sData, backgroundColor: ['#22c55e','#f59e0b','#3b82f6','#8b5cf6','#ef4444','#06b6d4','#f97316','#84cc16'], borderWidth: 2, borderColor: '#fff' }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 10 }, boxWidth: 10, padding: 5 } } } }
+  });
+
+  // Tech chart
+  const techCounts = {};
+  rows.forEach(r => {
+    const t = r.technician;
+    if (!t || t.length > 25 || /\d{5}/.test(t)) return;
+    techCounts[t] = (techCounts[t] || 0) + 1;
+  });
+  const tSorted = Object.entries(techCounts).sort((a,b) => b[1]-a[1]).slice(0, 10);
+  techChart = new Chart(document.getElementById('techChart'), {
+    type: 'bar',
+    data: { labels: tSorted.map(([k]) => k), datasets: [{ data: tSorted.map(([,v]) => v), backgroundColor: '#3b82f6', borderRadius: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { ticks: { font: { size: 10 } } }, y: { ticks: { font: { size: 10 } } } } }
+  });
+
+  // Product chart
+  const prodCounts = {};
+  rows.forEach(r => {
+    const p = normProd(r.product);
+    if (!p) return;
+    prodCounts[p] = (prodCounts[p] || 0) + 1;
+  });
+  const pSorted = Object.entries(prodCounts).sort((a,b) => b[1]-a[1]).slice(0, 10);
+  productChart = new Chart(document.getElementById('productChart'), {
+    type: 'bar',
+    data: { labels: pSorted.map(([k]) => k), datasets: [{ data: pSorted.map(([,v]) => v), backgroundColor: '#8b5cf6', borderRadius: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { font: { size: 10 } } }, y: { ticks: { font: { size: 10 } } } } }
+  });
+}
+
+// ─── TABLE RENDERING ────────────────────────────────────────────────────────
+function renderPagination(containerId, currentPage, totalPages, onPageChange) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  if (totalPages <= 1) return;
+  const prev = document.createElement('button');
+  prev.className = 'page-btn'; prev.textContent = '← Prev';
+  prev.disabled = currentPage === 1;
+  prev.onclick = () => { onPageChange(currentPage - 1); };
+  el.appendChild(prev);
+  const info = document.createElement('span');
+  info.className = 'page-info'; info.textContent = `Page ${currentPage} of ${totalPages}`;
+  el.appendChild(info);
+  const next = document.createElement('button');
+  next.className = 'page-btn'; next.textContent = 'Next →';
+  next.disabled = currentPage === totalPages;
+  next.onclick = () => { onPageChange(currentPage + 1); };
+  el.appendChild(next);
+}
+
+function renderActiveTable() {
+  const search = document.getElementById('searchActive').value.toLowerCase();
+  const statusF = document.getElementById('filterStatusActive').value;
+  const techF = document.getElementById('filterTechActive').value;
+
+  const filtered = activeRows.filter(r => {
+    if (search && !r.client.toLowerCase().includes(search) && !r.projectNum.includes(search)) return false;
+    if (statusF && r.status !== statusF) return false;
+    if (techF && r.technician !== techF) return false;
+    return true;
+  });
+
+  document.getElementById('activeCountBadge').textContent = `${filtered.length} projects`;
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE) || 1;
+  if (activePage > totalPages) activePage = 1;
+  const pageRows = filtered.slice((activePage - 1) * PAGE_SIZE, activePage * PAGE_SIZE);
+
+  const tbody = document.getElementById('activeTableBody');
+  tbody.innerHTML = pageRows.length === 0
+    ? `<tr><td colspan="8" style="text-align:center;padding:30px;color:#94a3b8">No active installations found</td></tr>`
+    : pageRows.map(r => `<tr>
+        <td class="muted">${r.num}</td>
+        <td>${r.client}</td>
+        <td>${normProd(r.product)}</td>
+        <td class="muted">${r.projectNum}</td>
+        <td>${r.address}</td>
+        <td><span class="pill ${pillClass(r.status)}">${normStatus(r.status)}</span></td>
+        <td>${r.technician}</td>
+        <td class="muted">${r.installStart}</td>
+      </tr>`).join('');
+
+  renderPagination('activePagination', activePage, totalPages, (p) => { activePage = p; renderActiveTable(); });
+}
+
+function renderAllTable() {
+  const search = document.getElementById('searchAll').value.toLowerCase();
+  const statusF = document.getElementById('filterStatusAll').value;
+  const prodF = document.getElementById('filterProductAll').value;
+
+  const filtered = allRowsData.filter(r => {
+    if (search && !r.client.toLowerCase().includes(search) && !r.projectNum.includes(search)) return false;
+    if (statusF && r.status !== statusF) return false;
+    if (prodF && normProd(r.product) !== prodF) return false;
+    return true;
+  });
+
+  document.getElementById('allCountBadge').textContent = `${filtered.length} projects`;
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE) || 1;
+  if (allPage > totalPages) allPage = 1;
+  const pageRows = filtered.slice((allPage - 1) * PAGE_SIZE, allPage * PAGE_SIZE);
+
+  const tbody = document.getElementById('allTableBody');
+  tbody.innerHTML = pageRows.length === 0
+    ? `<tr><td colspan="9" style="text-align:center;padding:30px;color:#94a3b8">No projects found</td></tr>`
+    : pageRows.map(r => `<tr>
+        <td class="muted">${r.num}</td>
+        <td>${r.client}</td>
+        <td>${normProd(r.product)}</td>
+        <td class="muted">${r.projectNum}</td>
+        <td>${r.address}</td>
+        <td><span class="pill ${pillClass(r.status)}">${normStatus(r.status)}</span></td>
+        <td>${r.technician}</td>
+        <td class="muted">${r.supplyDate}</td>
+        <td class="muted">${r.installStart}</td>
+      </tr>`).join('');
+
+  renderPagination('allPagination', allPage, totalPages, (p) => { allPage = p; renderAllTable(); });
+}
+
+// ─── FILTERS SETUP ──────────────────────────────────────────────────────────
+function setupFilters(rows) {
+  // Active status filter
+  const activeStatuses = [...new Set(activeRows.map(r => r.status).filter(Boolean))];
+  const fSA = document.getElementById('filterStatusActive');
+  fSA.innerHTML = '<option value="">All statuses</option>';
+  activeStatuses.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s; o.textContent = normStatus(s); fSA.appendChild(o);
+  });
+
+  // Active tech filter
+  const techs = [...new Set(activeRows.map(r => r.technician).filter(t => t && t.length < 25 && !/\d{5}/.test(t)))].sort();
+  const fT = document.getElementById('filterTechActive');
+  fT.innerHTML = '<option value="">All technicians</option>';
+  techs.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; fT.appendChild(o); });
+
+  // All status filter
+  const allStatuses = [...new Set(rows.map(r => r.status).filter(Boolean))];
+  const fSAll = document.getElementById('filterStatusAll');
+  fSAll.innerHTML = '<option value="">All statuses</option>';
+  allStatuses.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = normStatus(s); fSAll.appendChild(o); });
+
+  // All product filter
+  const prods = [...new Set(rows.map(r => normProd(r.product)).filter(Boolean))].sort();
+  const fP = document.getElementById('filterProductAll');
+  fP.innerHTML = '<option value="">All products</option>';
+  prods.forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = p; fP.appendChild(o); });
+}
+
+// ─── DATA PARSING ───────────────────────────────────────────────────────────
+function parseMarkdownTable(content) {
+  const lines = content.split('\n').filter(l => l.trim().startsWith('|') && !l.trim().startsWith('| :-:'));
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = lines[i].split('|').map(c => c.trim());
+    if (cols.length < 8) continue;
+    const num = cols[1];
+    if (!num || num === 'ح' || num === 'الحالة' || !/^\d+$/.test(num)) continue;
+    rows.push({
+      num: cols[1], client: cols[2] || '', product: cols[3] || '',
+      projectNum: cols[4] || '', address: cols[5] || '', status: cols[6] || '',
+      supplyDate: (cols[7] || '').replace('&#10;', ' '), installStart: cols[8] || '',
+      technician: cols[9] || '', deliveryDate: cols[16] || '', delayReason: cols[17] || '',
+    });
+  }
+  return rows;
+}
+
+// ─── DATA LOADING ───────────────────────────────────────────────────────────
+async function loadData() {
+  const scriptUrl = localStorage.getItem(SCRIPT_URL_KEY);
+  document.getElementById('loadingState').style.display = 'block';
+  document.getElementById('connectState').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('refreshIcon').innerHTML = '<span class="spinner" style="width:14px;height:14px;border-width:2px"></span>';
+
+  try {
+    let rows;
+
+    if (scriptUrl) {
+      // Fetch from Apps Script
+      const res = await fetch(`${scriptUrl}?action=getInstallations`);
+      const data = await res.json();
+      rows = data.rows || [];
+    } else {
+      // Fallback: try Google Sheets CSV (requires public access)
+      const csvUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=0`;
+      const res = await fetch(csvUrl);
+      if (!res.ok) throw new Error('Sheet not publicly accessible. Please connect via Apps Script.');
+      const text = await res.text();
+      rows = parseCSV(text);
+    }
+
+    processAndRender(rows);
+
+  } catch (e) {
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('connectState').style.display = 'block';
+    document.getElementById('connectState').innerHTML = `
+      <div class="icon">⚠️</div>
+      <h3>Connection needed</h3>
+      <p>${e.message || 'Could not load data.'}<br>Click <strong>⚙ Connect Sheet</strong> to set up the Apps Script connection.</p>
+    `;
+  }
+
+  document.getElementById('refreshIcon').textContent = '↻';
+}
+
+function parseCSV(text) {
+  const lines = text.split('\n');
+  const rows = [];
+  for (let i = 2; i < lines.length; i++) {
+    const cols = parseCSVLine(lines[i]);
+    if (cols.length < 6 || !cols[0] || !/^\d+$/.test(cols[0].trim())) continue;
+    rows.push({
+      num: cols[0]?.trim(), client: cols[1]?.trim(), product: cols[2]?.trim(),
+      projectNum: cols[3]?.trim(), address: cols[4]?.trim(), status: cols[5]?.trim(),
+      supplyDate: cols[6]?.trim(), installStart: cols[7]?.trim(), technician: cols[8]?.trim(),
+      deliveryDate: cols[15]?.trim(), delayReason: cols[16]?.trim(),
+    });
+  }
+  return rows;
+}
+
+function parseCSVLine(line) {
+  const result = [];
+  let current = ''; let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '"') { inQuotes = !inQuotes; }
+    else if (line[i] === ',' && !inQuotes) { result.push(current); current = ''; }
+    else { current += line[i]; }
+  }
+  result.push(current);
+  return result;
+}
+
+function processAndRender(rows) {
+  allRowsData = rows.filter(r => r.num && r.client);
+  activeRows = allRowsData.filter(r => r.status !== 'تم الاستلام بدون ملاحظات');
+
+  const total = allRowsData.length;
+  const completed = allRowsData.filter(r => r.status === 'تم الاستلام بدون ملاحظات').length;
+  const inProg = total - completed;
+  const techs = new Set(allRowsData.map(r => r.technician).filter(t => t && t.length < 25 && !/\d{5}/.test(t)));
+
+  document.getElementById('kpiTotal').textContent = total;
+  document.getElementById('kpiCompleted').textContent = completed;
+  document.getElementById('kpiRate').textContent = `${Math.round(completed / total * 100)}% completion rate`;
+  document.getElementById('kpiInProgress').textContent = inProg;
+  document.getElementById('kpiTechs').textContent = techs.size;
+  document.getElementById('pageSubtitle').textContent = `${total} projects tracked · Kitchino — High-End Kitchens & Furniture, Egypt`;
+  document.getElementById('lastUpdated').textContent = `Updated ${new Date().toLocaleTimeString()}`;
+
+  setupFilters(allRowsData);
+  renderCharts(allRowsData);
+  renderActiveTable();
+  renderAllTable();
+
+  document.getElementById('loadingState').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+}
+
+// ─── INIT ───────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  // Try to load — will fall back to connect state if no script URL and sheet not public
+  loadData();
+});
+</script>
+</body>
+</html>
